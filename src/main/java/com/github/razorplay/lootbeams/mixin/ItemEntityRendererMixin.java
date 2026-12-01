@@ -1,8 +1,14 @@
 package com.github.razorplay.lootbeams.mixin;
 
 //? if <= 1.21.1 {
-/*import com.github.razorplay.lootbeams.managers.ItemEntityManager;
+/*import com.github.razorplay.lootbeams.config.Configuration;
+import com.github.razorplay.lootbeams.features.CustomLootBeamsConfig;
+import com.github.razorplay.lootbeams.managers.ItemEntityManager;
+import com.github.razorplay.lootbeams.helpers.ViewHelper;
+import com.github.razorplay.lootbeams.managers.RenderManager;
+import com.github.razorplay.lootbeams.render.BeamRender;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -13,12 +19,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemEntityRenderer.class)
 public class ItemEntityRendererMixin {
+   // Register here because renderer optimizers may bypass the EntityRenderer.render super call.
    @Inject(
       method = "render(Lnet/minecraft/world/entity/item/ItemEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
       at = @At("HEAD")
    )
    private void onRenderItemEntity(ItemEntity itemEntity, float f, float g, PoseStack matrixStack, MultiBufferSource vertexConsumerProvider, int i, CallbackInfo ci) {
       ItemEntityManager.track(itemEntity);
+
+      Configuration itemConfig = CustomLootBeamsConfig.fromItemStack(itemEntity.getItem());
+      if (Minecraft.getInstance().player == null || Minecraft.getInstance().player.distanceTo(itemEntity) > itemConfig.renderDistance) {
+         return;
+      }
+
+      if (ViewHelper.shouldRenderOnItem(itemEntity.getItem()) && itemEntity.onGround()) {
+         RenderManager.addRenderAfterWeather((beamStack, beamBuffer) -> {
+            beamStack.pushPose();
+            beamStack.translate(itemEntity.position().x(), itemEntity.position().y(), itemEntity.position().z());
+            BeamRender.render(beamStack, beamBuffer, itemEntity, itemEntity.level().getGameTime(), g);
+            beamStack.popPose();
+         });
+      }
    }
 
    @Inject(

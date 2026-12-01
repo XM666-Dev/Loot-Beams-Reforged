@@ -7,11 +7,7 @@ import com.github.razorplay.lootbeams.config.Configuration;
 import com.github.razorplay.lootbeams.features.CustomLootBeamsConfig;
 import com.github.razorplay.lootbeams.helpers.ItemHelper;
 import com.github.razorplay.lootbeams.helpers.RarityHelper;
-import com.github.razorplay.lootbeams.helpers.ViewHelper;
-import com.github.razorplay.lootbeams.managers.RenderManager;
-import com.github.razorplay.lootbeams.render.BeamRender;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -40,26 +36,11 @@ public abstract class EntityRendererMixin<T extends Entity> {
    ItemEntity entity;
 
    @Inject(method = "render", at = @At("HEAD"))
-   private void attemptRenderBeams(
+   private void captureItemEntity(
            Entity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight, CallbackInfo ci
    ) {
       if (entity instanceof ItemEntity itemEntity) {
          this.entity = itemEntity;
-         Configuration itemConfig = CustomLootBeamsConfig.fromItemStack(itemEntity.getItem());
-         float renderDistance = itemConfig.renderDistance;
-         if (Minecraft.getInstance().player == null || Minecraft.getInstance().player.distanceTo(itemEntity) > renderDistance) {
-            return;
-         }
-
-         boolean shouldRender = ViewHelper.shouldRenderOnItem(itemEntity.getItem()) && itemEntity.onGround();
-         if (shouldRender) {
-            RenderManager.addRenderAfterWeather((beamStack, beamBuffer) -> {
-               beamStack.pushPose();
-               beamStack.translate(itemEntity.position().x(), itemEntity.position().y(), itemEntity.position().z());
-               BeamRender.render(beamStack, beamBuffer, itemEntity, itemEntity.level().getGameTime(), partialTick);
-               beamStack.popPose();
-            });
-         }
       }
    }
 
