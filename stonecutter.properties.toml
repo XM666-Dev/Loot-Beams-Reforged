@@ -92,7 +92,7 @@ deps.forge = "43.5.2"
 
 [neoforge."1.21.1"]
 deps.minecraft = "1.21.1"
-deps.neoforge = "21.1.213"
+deps.neoforge = "21.1.262"
 deps.cloth-config = "15.0.140"
 
 [neoforge."1.21.11"]
